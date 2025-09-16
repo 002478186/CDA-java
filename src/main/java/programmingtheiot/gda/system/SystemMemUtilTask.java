@@ -13,33 +13,44 @@ package programmingtheiot.gda.system;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryUsage;
+import java.util.logging.Logger;
 
 import programmingtheiot.common.ConfigConst;
 
 /**
- * Shell representation of class for student implementation.
- * 
+ * System Memory Utilization Task
+ * Retrieves JVM memory utilization as a percentage.
  */
 public class SystemMemUtilTask extends BaseSystemUtilTask
 {
-	// constructors
-	
+	// Optional logger
+	private static final Logger _Logger = Logger.getLogger(SystemMemUtilTask.class.getName());
+
 	/**
-	 * Default.
-	 * 
+	 * Default constructor.
 	 */
 	public SystemMemUtilTask()
 	{
 		super(ConfigConst.NOT_SET, ConfigConst.DEFAULT_TYPE_ID);
 	}
-	
-	
-	// public methods
-	
+
+	/**
+	 * Get memory telemetry value (heap memory usage percentage).
+	 * 
+	 * @return JVM memory utilization as float
+	 */
 	@Override
 	public float getTelemetryValue()
 	{
-		return 0.0f;
+		MemoryUsage memUsage = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+		double memUsed = (double) memUsage.getUsed();
+		double memMax  = (double) memUsage.getMax();
+
+		_Logger.fine("Mem used: " + memUsed + "; Mem Max: " + memMax);
+
+		double memUtil = (memUsed / memMax) * 100.0d;
+
+		return (float) memUtil;
 	}
-	
 }
+

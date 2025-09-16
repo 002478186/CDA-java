@@ -12,34 +12,42 @@
 package programmingtheiot.gda.system;
 
 import java.lang.management.ManagementFactory;
+import java.lang.management.OperatingSystemMXBean;
+import java.util.logging.Logger;
 
 import programmingtheiot.common.ConfigConst;
 
-
 /**
- * Shell representation of class for student implementation.
+ * System CPU Utilization Task
  * 
+ * Retrieves CPU utilization (average across all cores) as a float.
  */
 public class SystemCpuUtilTask extends BaseSystemUtilTask
 {
-	// constructors
-	
+	// Optional logger
+	private static final Logger _Logger = Logger.getLogger(SystemCpuUtilTask.class.getName());
+
 	/**
-	 * Default.
-	 * 
+	 * Default constructor.
 	 */
 	public SystemCpuUtilTask()
 	{
 		super(ConfigConst.NOT_SET, ConfigConst.DEFAULT_TYPE_ID);
 	}
-	
-	
-	// public methods
-	
+
+	/**
+	 * Get CPU telemetry value (average CPU load across all cores).
+	 * 
+	 * @return CPU utilization as a float
+	 */
 	@Override
 	public float getTelemetryValue()
 	{
-		return 0.0f;
+		OperatingSystemMXBean mxBean = ManagementFactory.getOperatingSystemMXBean();
+		double cpuUtil = mxBean.getSystemLoadAverage();
+
+		_Logger.fine("CPU Utilization: " + cpuUtil);
+
+		return (float) cpuUtil;
 	}
-	
 }
