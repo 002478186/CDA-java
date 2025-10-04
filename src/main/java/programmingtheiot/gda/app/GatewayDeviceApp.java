@@ -11,21 +11,20 @@
 
 package programmingtheiot.gda.app;
 
-import org.apache.commons.cli.*;
-
-import programmingtheiot.common.ConfigConst;
-import programmingtheiot.common.ConfigUtil;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import org.apache.commons.cli.*;
+
+import programmingtheiot.common.ConfigConst;
+import programmingtheiot.common.ConfigUtil;
 import programmingtheiot.gda.system.SystemPerformanceManager;
 
 /**
  * Main GDA application.
- * 
+ * Integrates both SystemPerformanceManager and DeviceDataManager.
  */
 public class GatewayDeviceApp
 {
@@ -34,39 +33,40 @@ public class GatewayDeviceApp
 	private static final Logger _Logger =
 		Logger.getLogger(GatewayDeviceApp.class.getName());
 	
-	public static final long DEFAULT_TEST_RUNTIME = 60000L;
+	public static final long DEFAULT_TEST_RUNTIME = 60000L; // 1 minute default runtime
 	
-	// private var's
+	// private vars
 	
 	private String configFile = ConfigConst.DEFAULT_CONFIG_FILE_NAME;
 	
-	// System performance manager
+	// Managers
 	private SystemPerformanceManager sysPerfMgr = null;
+	private DeviceDataManager dataMgr = null;
 
+	
 	// constructors
 	
 	/**
-	 * Default.
-	 * 
-	 * @param configFile
+	 * Default constructor.
 	 */
 	public GatewayDeviceApp()
 	{
 		super();
 		
-		_Logger.info("Initializing GDA...");
+		_Logger.info("Initializing Gateway Device Application (GDA)...");
 		
-		// Initialize system performance manager
+		// Initialize managers
 		this.sysPerfMgr = new SystemPerformanceManager();
+		this.dataMgr    = new DeviceDataManager();
 	}
 	
 	
 	// static
 	
 	/**
-	 * Main application entry point.
+	 * Main entry point for GDA.
 	 * 
-	 * @param args
+	 * @param args Command-line arguments
 	 */
 	public static void main(String[] args)
 	{
@@ -79,20 +79,24 @@ public class GatewayDeviceApp
 		GatewayDeviceApp gwApp = new GatewayDeviceApp();
 		
 		gwApp.startApp();
+		
 		try {
-			Thread.sleep(65000L);
+			Thread.sleep(DEFAULT_TEST_RUNTIME);
 		} catch (InterruptedException e) {
 			// ignore
 		}
 		
-		
+		gwApp.stopApp(0);
 	}
 	
+	/**
+	 * Helper method to parse command-line arguments.
+	 */
 	private static Map<String, String> parseArgs(String[] args)
 	{
-		Map<String, String> argMap = new HashMap<String, String>();
+		Map<String, String> argMap = new HashMap<>();
 		
-		if (args != null && args.length > 0)  {
+		if (args != null && args.length > 0) {
 			CommandLineParser parser = new DefaultParser();
 			Options options = new Options();
 
@@ -118,20 +122,27 @@ public class GatewayDeviceApp
 	// public methods
 	
 	/**
-	 * Initializes and starts the application.
-	 * 
+	 * Starts the GDA application, including all relevant managers.
 	 */
 	public void startApp()
 	{
-		_Logger.info("Starting GDA...");
+		_Logger.info("Starting Gateway Device App...");
 		
 		try {
-			if (this.sysPerfMgr.startManager()) {
-				_Logger.info("GDA started successfully.");
-			} else {
-				_Logger.warning("Failed to start system performance manager!");
-				stopApp(-1);
+			// Start System Performance Manager
+			if (this.sysPerfMgr != null) {
+				this.sysPerfMgr.startManager();
+				_Logger.info("SystemPerformanceManager started successfully.");
 			}
+			
+			// Start Device Data Manager
+			if (this.dataMgr != null) {
+				this.dataMgr.startManager();
+				_Logger.info("DeviceDataManager started successfully.");
+			}
+			
+			_Logger.info("GDA started successfully.");
+			
 		} catch (Exception e) {
 			_Logger.log(Level.SEVERE, "Failed to start GDA. Exiting.", e);
 			stopApp(-1);
@@ -139,20 +150,28 @@ public class GatewayDeviceApp
 	}
 	
 	/**
-	 * Stops the application.
+	 * Stops all running managers and exits gracefully.
 	 * 
-	 * @param code The exit code to pass to {@link System.exit()}
+	 * @param code Exit code
 	 */
 	public void stopApp(int code)
 	{
-		_Logger.info("Stopping GDA...");
+		_Logger.info("Stopping Gateway Device App...");
 		
 		try {
-			if (this.sysPerfMgr.stopManager()) {
-				_Logger.log(Level.INFO, "GDA stopped successfully with exit code {0}.", code);
-			} else {
-				_Logger.warning("Failed to stop system performance manager!");
+			// Stop System Performance Manager
+			if (this.sysPerfMgr != null) {
+				this.sysPerfMgr.stopManager();
+				_Logger.info("SystemPerformanceManager stopped.");
 			}
+			
+			// Stop Device Data Manager
+			if (this.dataMgr != null) {
+				this.dataMgr.stopManager();
+				_Logger.info("DeviceDataManager stopped.");
+			}
+			
+			_Logger.log(Level.INFO, "GDA stopped successfully with exit code {0}.", code);
 		} catch (Exception e) {
 			_Logger.log(Level.SEVERE, "Failed to cleanly stop GDA. Exiting.", e);
 		}
